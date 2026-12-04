@@ -1,10 +1,7 @@
 // STAND Family Guide copy — the single source for /family-guide. The page
 // decides how it looks; this file decides what it says. Edit copy here only.
 //
-// Final copy from the Nov 26 2026 brief, with two deliberate changes:
-//   - Phone: the brief says to use Lauren's urgent number for now, so
-//     URGENT_PHONE replaces the 310 number in the pasted copy. When the space
-//     has its own STAND number, change it here.
+// Final copy from the Nov 26 2026 brief, with one deliberate change:
 //   - "Read the full Cancellation and Refund Policy" links to the live page,
 //     not the Google Doc.
 //
@@ -13,7 +10,10 @@
 import type { GuideSection, SectionLook } from './guide-types';
 
 export const EMAIL = 'hello@standkids.com';
-export const URGENT_PHONE = { label: '646-522-9433', href: 'tel:+16465229433' };
+// Urgent number, used twice on the page (Running late? / Communication).
+// 310-310-3137 since Dec 4 2026 (JY); it replaced Lauren's interim 646
+// number from the Nov 26 brief.
+export const URGENT_PHONE = { label: '310-310-3137', href: 'tel:+13103103137' };
 
 const email = `<a href="mailto:${EMAIL}">${EMAIL}</a>`;
 const phone = `<a href="${URGENT_PHONE.href}">${URGENT_PHONE.label}</a>`;

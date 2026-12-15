@@ -3,6 +3,7 @@
   "trailingSlash": false,
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true },
-    { "source": "/family-handbook", "destination": "/family-guide", "permanent": false }
+    { "source": "/family-handbook", "destination": "/family-guide", "permanent": false },
+    { "source": "/enroll", "destination": "https://www.hisawyer.com/stand/schedules", "permanent": false }
   ]
 }

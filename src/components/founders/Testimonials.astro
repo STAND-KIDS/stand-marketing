@@ -126,7 +126,11 @@ import { QUOTES } from './testimonial-quotes';
     margin: 0 auto;
     display: grid;
     grid-template-areas: 'prev slides next';
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    /* The quote column is at most 600px and the row is centered, so the
+       arrows sit right beside the text instead of at the band's edges
+       (JY, Dec 15). On narrow screens the column shrinks to fit. */
+    grid-template-columns: auto minmax(0, 600px) auto;
+    justify-content: center;
     align-items: center;
     gap: clamp(24px, 3.5vw, 64px);
   }
@@ -164,7 +168,6 @@ import { QUOTES } from './testimonial-quotes';
 
   .quote {
     margin: 0 auto;
-    max-width: 26ch;
     font-family: var(--font-serif);
     font-weight: 300;
     font-size: clamp(26px, 3.2vw, 48px);
@@ -217,8 +220,9 @@ import { QUOTES } from './testimonial-quotes';
     }
   }
 
-  /* Mobile: the quote takes the full band width; the arrows drop below it
-     as a centered pair. */
+  /* Phones and tablets: the arrows stay beside the quote (JY, Dec 15),
+     just smaller, with tighter gaps and a smaller quote so the middle
+     column stays readable. */
   @media (max-width: 768px) {
     .fc-testimonials {
       padding-left: 20px;
@@ -226,21 +230,17 @@ import { QUOTES } from './testimonial-quotes';
     }
 
     .stage {
-      grid-template-areas:
-        'slides slides'
-        'prev next';
-      grid-template-columns: auto auto;
-      justify-content: center;
-      row-gap: 32px;
-      column-gap: 48px;
+      gap: 12px;
     }
 
-    .nav.prev {
-      justify-self: end;
+    .nav {
+      width: 36px;
+      /* Keep a 44px tap target even though the arrow is drawn smaller. */
+      min-height: 44px;
     }
 
-    .nav.next {
-      justify-self: start;
+    .quote {
+      font-size: 22px;
     }
   }
 </style>

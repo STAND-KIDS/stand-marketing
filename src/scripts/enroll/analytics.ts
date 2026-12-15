@@ -31,9 +31,9 @@ type EnrollEvents = {
    *  between "started" and "submitted". */
   enroll_email_entered: Record<string, never>;
   enroll_kid_added: { kids_count: number };
-  enroll_day_selected: { day: string; kid_index: number };
-  enroll_step_completed: { step: 1 | 2 };
-  enroll_details_skipped: Record<string, never>;
+  enroll_step_completed: { step: 1 };
+  /** Which of the three ending screens the parent landed on. */
+  enroll_ending_shown: { ending: "elsewhere" | "la_not_yet" | "la_enroll_now" };
   enroll_cta_clicked: { cta_location: string };
 };
 

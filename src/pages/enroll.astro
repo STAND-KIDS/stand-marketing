@@ -2,15 +2,16 @@
 /**
  * /enroll — the [Founders Program] intake page.
  *
- * One URL, one form, a client-side state swap. Page 1 is the required stuff;
- * the thank-you screen IS page 2, carrying the optional questions. No payment
- * anywhere this week.
+ * One URL, one form, a client-side state swap. Page 1 is the whole form; a
+ * successful submit swaps the headline for one of three ending screens chosen
+ * by the location / Santa Monica answers (see showEnding in island.ts). The
+ * old optional "details" page is gone. No payment anywhere.
  *
  * REDESIGNED (8/20) to the new design-system comp, then re-grounded to the
  * "offer card" comp the same day: everything on the site's cream, black type,
- * real logo.svg wordmark (mask-tinted), Pie Pie field labels and CTA label,
+ * Pie Pie field labels and CTA label,
  * and the skewed white sticker CTA with the hard black shadow. No rounded
- * corners anywhere except day chips. Eyebrow + lede + fact rows cut per JY.
+ * corners anywhere except the answer pills. Eyebrow + lede + fact rows cut per JY.
  * The kid section is staged: hidden until email + phone look filled (see the
  * inline script), server-rendered visible so no-JS still gets the full form.
  *
@@ -24,11 +25,12 @@
  * meeting — /enroll IS the capture surface.
  *
  * Mobile is the PRIMARY target (this is where ad traffic lands): single column,
- * full-width controls, tappable day chips, and the consent block visible in the
+ * full-width controls, tappable answer pills, and the consent block visible in the
  * same glance as the submit button.
  */
 import Layout from '@/layouts/Layout.astro';
-import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
+import { COPY, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
+import { SAWYER_ENROLL_URL } from '@/data/enroll';
 ---
 
 <Layout title={COPY.meta.title} description={COPY.meta.description}>
@@ -36,10 +38,6 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
     <!-- Enrollment is uncapped (8/21): no waitlist mode, no availability
          check. The page renders open and stays open. -->
     <div id="enroll-root">
-      <!-- Screen-reader-only live region. The island writes into it when the
-           rolling day-chip cap evicts an earlier pick — a state change on a
-           chip the user is not focused on, which no AT announces by itself. -->
-      <p class="visually-hidden" id="enroll-live" aria-live="polite"></p>
       <!-- ── GREEN HEADER BAND ──────────────────────────────────────────── -->
       <header class="hero">
         <a class="close" id="enroll-close" href="/" aria-label="Close and return to the homepage">&times;</a>
@@ -47,7 +45,6 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
           {/* tabindex=-1: the island focuses this h1 on the success swap so
               screen readers announce the confirmation it then carries. */}
           <h1 class="title" id="enroll-headline" tabindex="-1">
-            <span class="title-logo" id="enroll-headline-logo" role="img" aria-label="STAND"></span>
             <span id="enroll-headline-text">{COPY.open.headline}</span>
           </h1>
           <!-- Hidden by the island on the success swap: once the headline
@@ -106,8 +103,7 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
                 {/* Named with aria-label, not a legend element: that only names a
                     fieldset when it is the fieldset's FIRST child, and the remove
                     button shares this line. Nested in the div it was inert, so
-                    every kid block was unnamed and three kids gave a screen reader
-                    three identical day-chip groups. syncKidChrome() keeps the
+                    every kid block was unnamed. syncKidChrome() keeps the
                     label and the visible heading in lockstep on add/remove. */}
                 <fieldset class="kid" data-kid-block aria-label={`${COPY.form.kidLegend} 1`}>
                   <button type="button" class="kid-remove" data-kid-remove hidden>
@@ -148,24 +144,61 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
                   <p class="error" data-error="age" role="alert" hidden></p>
 
                   <p class="notice" data-age-notice hidden>{COPY.ageNotice}</p>
-
-                  <div class="field">
-                    <span class="label">{COPY.form.kidDaysLabel}</span>
-                    <div class="chips">
-                      {
-                        DAYS.map((day) => (
-                          <button type="button" class="chip" data-day={day.value} aria-pressed="false">
-                            {day.label}
-                          </button>
-                        ))
-                      }
-                    </div>
-                    <p class="error" data-error="days" role="alert" hidden></p>
-                  </div>
                 </fieldset>
               </div>
 
               <button type="button" class="add-kid" id="enroll-add-kid">{COPY.form.addKid}</button>
+
+              <!-- Two required pill questions. Real radios (visually hidden
+                   inside their label) so keyboard, arrow-key and screen-reader
+                   behaviour is native. The island reveals the City field or the
+                   Santa Monica question from the location answer; both start
+                   hidden and a hidden group is neither validated nor sent.
+                   `name` is on the radios only to group them: the inline script
+                   below blocks the default GET submit, and no typed text input
+                   has a name, so nothing the parent types can reach the URL. -->
+              <fieldset class="ask" id="enroll-location-group">
+                <legend class="label">{COPY.form.locationLabel}</legend>
+                <div class="chips">
+                  {
+                    COPY.locations.map((o) => (
+                      <label class="pill">
+                        <input type="radio" name="location" value={o.value} />
+                        <span>{o.label}</span>
+                      </label>
+                    ))
+                  }
+                </div>
+                <p class="error" id="enroll-location-error" data-error="location" role="alert" hidden></p>
+              </fieldset>
+
+              <div class="field" id="enroll-city-field" hidden>
+                <label class="label" for="enroll-city">{COPY.form.cityStateLabel}</label>
+                <input
+                  class="input"
+                  type="text"
+                  id="enroll-city"
+                  maxlength="100"
+                  autocomplete="off"
+                  placeholder={COPY.form.cityStatePlaceholder}
+                />
+                <p class="error" id="enroll-city-error" data-error="cityState" role="alert" hidden></p>
+              </div>
+
+              <fieldset class="ask" id="enroll-interest-group" hidden>
+                <legend class="label">{COPY.form.interestLabel}</legend>
+                <div class="chips">
+                  {
+                    COPY.interests.map((o) => (
+                      <label class="pill">
+                        <input type="radio" name="interest" value={o.value} />
+                        <span>{o.label}</span>
+                      </label>
+                    ))
+                  }
+                </div>
+                <p class="error" id="enroll-interest-error" data-error="interest" role="alert" hidden></p>
+              </fieldset>
 
               <!-- Consent block, per the reference screenshot: an UNCHECKED SMS
                    checkbox, then the italic privacy line, then the submit button.
@@ -190,47 +223,14 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
             </form>
           </section>
 
-          <!-- ── SUCCESS + the optional questions (this IS page 2) ────────── -->
+          <!-- ── ENDING ───────────────────────────────────────────────────────
+               The h1 above carries the confirmation text for all three endings.
+               This section exists only for the Sawyer button, so the island
+               shows it for the enroll_now ending alone. Plain same-tab link. -->
           <section id="enroll-success" hidden>
-            <p class="success-body" id="success-body"></p>
-
-            <p class="details-intro" id="details-intro">{COPY.details.intro}</p>
-            <form id="details-form" novalidate>
-              <div class="field">
-                <label class="label" for="details-location">{COPY.details.locationLabel}</label>
-                <input
-                  class="input"
-                  type="text"
-                  id="details-location"
-                  maxlength="200"
-                  placeholder={COPY.details.locationPlaceholder}
-                />
-              </div>
-
-              <div class="field">
-                <label class="label" for="details-other">{COPY.details.otherCityLabel}</label>
-                <input
-                  class="input"
-                  type="text"
-                  id="details-other"
-                  maxlength="200"
-                  placeholder={COPY.details.otherCityPlaceholder}
-                />
-              </div>
-
-              <div class="details-actions">
-                <button type="submit" class="submit" id="details-submit">{COPY.details.submit}</button>
-                <button type="button" class="skip" id="details-skip">{COPY.details.skip}</button>
-              </div>
-              <p class="error error-form" id="details-error" data-error="details" role="alert" hidden>
-              </p>
-            </form>
-          </section>
-
-          <!-- ── DONE ─────────────────────────────────────────────────────── -->
-          <section class="done-panel" id="enroll-done" hidden>
-            <p class="done">{COPY.details.done}</p>
-            <a class="submit home-btn" href="/">&larr; back home</a>
+            <a class="submit sawyer-btn" id="enroll-sawyer" href={SAWYER_ENROLL_URL} hidden>
+              {COPY.endings.la_enroll_now.button}
+            </a>
           </section>
         </div>
       </div>
@@ -274,20 +274,6 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
         <p class="error" data-error="age" role="alert" hidden></p>
 
         <p class="notice" data-age-notice hidden>{COPY.ageNotice}</p>
-
-        <div class="field">
-          <span class="label">{COPY.form.kidDaysLabel}</span>
-          <div class="chips">
-            {
-              DAYS.map((day) => (
-                <button type="button" class="chip" data-day={day.value} aria-pressed="false">
-                  {day.label}
-                </button>
-              ))
-            }
-          </div>
-          <p class="error" data-error="days" role="alert" hidden></p>
-        </div>
       </fieldset>
     </template>
   </main>
@@ -362,57 +348,33 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
 
 <script>
   // DEV-ONLY state preview for design iteration, no backend needed:
-  //   /enroll?preview=success   → page 2 (success + optional questions)
-  //   /enroll?preview=done      → the final screen
-  // `import.meta.env.DEV` is statically false in `astro build`, so this whole
-  // block is dead-code-eliminated from production — the param does nothing live.
+  //   /enroll?preview=elsewhere | la_not_yet | la_enroll_now
+  // shows that ending screen. `import.meta.env.DEV` is statically false in
+  // `astro build`, so this whole block is dead-code-eliminated from production.
   import { COPY } from '@/scripts/enroll/constants';
 
   if (import.meta.env.DEV) {
     const mode = new URLSearchParams(location.search).get('preview');
-    if (mode === 'success' || mode === 'done') {
+    if (mode === 'elsewhere' || mode === 'la_not_yet' || mode === 'la_enroll_now') {
       const page1 = document.getElementById('enroll-page1');
       const success = document.getElementById('enroll-success');
-      const done = document.getElementById('enroll-done');
-      if (page1) page1.hidden = true;
-      // Both previews are past page 1, where the island hides the lede.
+      const sawyer = document.getElementById('enroll-sawyer');
       const lede = document.getElementById('enroll-lede');
+      const headline = document.getElementById('enroll-headline');
+      const headlineText = document.getElementById('enroll-headline-text');
+      if (page1) page1.hidden = true;
       if (lede) lede.hidden = true;
-      if (mode === 'done') {
-        if (done) done.hidden = false;
-        const headline = document.getElementById('enroll-headline');
-        if (headline) headline.hidden = true;
-        // The done screen carries its own "back home" button.
-        const closeBtn = document.getElementById('enroll-close');
-        if (closeBtn) closeBtn.hidden = true;
-      } else if (success) {
-        success.hidden = false;
-        const copy = COPY.success.open;
-        const headline = document.getElementById('enroll-headline');
-        const body = document.getElementById('success-body');
-        if (headline) {
-          // Same rule as the island: write the SPAN, never the h1, or the
-          // wordmark beside it is deleted. See setHeadlineText() in island.ts.
-          const headlineText = document.getElementById('enroll-headline-text');
-          if (headlineText) headlineText.textContent = copy.headline;
-          // The wordmark belongs to the page-1 sentence, not the confirmation.
-          const headlineLogo = document.getElementById('enroll-headline-logo');
-          if (headlineLogo) headlineLogo.hidden = true;
-          // Replays the real success choreography so the preview matches.
-          headline.classList.add('is-confirmed');
-        }
-        if (body) {
-          body.textContent = copy.body;
-          body.hidden = copy.body === '';
-        }
-      }
+      if (headlineText) headlineText.textContent = COPY.endings[mode].headline;
+      if (headline) headline.classList.add('is-confirmed');
+      if (success) success.hidden = mode !== 'la_enroll_now';
+      if (sawyer) sawyer.hidden = mode !== 'la_enroll_now';
     }
   }
 </script>
 
 <style>
   /* Design-system ground rules, from the comp: flat full-bleed color blocks,
-     no border-radius anywhere except the day-chip pills, 2px ink strokes on
+     no border-radius anywhere except the answer pills, 2px ink strokes on
      controls, hard offset shadows only on the sticker CTA. */
   .enroll {
     background: var(--stand-cream);
@@ -441,9 +403,8 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
     padding: 20px 0 8px;
   }
 
-  /* Corner escape hatch — the form's only exit chrome since the wordmark
-     moved into the headline (it is a masked span now, not a link), for
-     visitors who scan for an X to leave. */
+  /* Corner escape hatch: the form's only exit chrome, for visitors who scan
+     for an X to leave. */
   .close {
     position: absolute;
     top: 14px;
@@ -468,52 +429,7 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
     outline-offset: 2px;
   }
 
-  /* `display: grid` above is an author rule and beats the UA's
-     [hidden] { display: none }, so the done screen needs this to hide the X. */
-  .close[hidden] {
-    display: none;
-  }
-
-  /* The word STAND in the headline IS the wordmark, in brand red. Masked
-     rather than an <img> so the colour is a CSS token rather than baked into
-     the asset, and sized in `em` so it tracks the clamped title size at every
-     breakpoint without its own media queries. 3.5em wide lands its height
-     just proud of the sentence's cap height.
-
-     It is a SIBLING of #enroll-headline-text and never a child, because the
-     island rewrites that span's textContent on every step change. See
-     setHeadlineText() in island.ts for why that distinction is load-bearing. */
-  .title-logo {
-    display: inline-block;
-    /* 3.5em wide -> 0.83em tall against Editorial New Light's 0.80em cap
-       height (the face the sentence beside it is set in), so the mark reads a
-       touch larger than the text's capitals — tuned optically. The viewBox is
-       tight to the artwork, so height here IS letterform height, not a
-       padded box. */
-    width: 3.5em;
-    aspect-ratio: 199.29 / 47.33;
-    /* Brand red, the colour the wordmark carried as the old home link — not
-       currentColor, so it stays red against the black headline type. */
-    background-color: var(--stand-red);
-    -webkit-mask: url('/brand/logo.svg') no-repeat left center / contain;
-    mask: url('/brand/logo.svg') no-repeat left center / contain;
-    /* An inline-block with no in-flow content takes its bottom margin edge as
-       its baseline, and the viewBox is tight to the letterforms — so the
-       wordmark's feet land on the text baseline with no nudge. An earlier
-       translateY here assumed padding in the asset that does not exist. */
-    vertical-align: baseline;
-  }
-
-  /* Author `display` beats the UA's [hidden] { display: none }, so hiding the
-     wordmark needs this explicit rule or `logo.hidden = true` does nothing at
-     all. Same reason .error[hidden] exists below. */
-  .title-logo[hidden] {
-    display: none;
-  }
-
-  /* The sentence beside the wordmark is Editorial New, the serif. Set on the
-     span rather than on .title so the rule reads as "the text" — the wordmark
-     is a masked image that font-family cannot reach either way. Applies to the
+  /* The headline sentence is Editorial New, the serif. Applies to the
      confirmation too, since the island rewrites this same span.
 
      Weight 300 because that is the only Editorial New face loaded
@@ -602,7 +518,7 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
   }
 
   /* All field labels in Authentic Sans bold. Pie Pie stays reserved for the
-     headline, the sticker CTA, and the done screen. */
+     headline, the sticker CTA and the ending screens. */
   .label {
     display: block;
     font-family: var(--font-sans);
@@ -716,15 +632,51 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
     display: none;
   }
 
-  /* Day chips: the ONE rounded shape in the system. White pills; selected
-     flips to green with cream text (the brand's filled-surface pair). */
+  /* Answer pills: the ONE rounded shape in the system (the old day-chip look).
+     White pills; selected flips to green with cream text. Each pill is a real
+     radio inside its label, stretched over it and made invisible, so the whole
+     pill is the hit area and the keyboard/AT behaviour is native. */
+  .ask {
+    border: 0;
+    padding: 0;
+    margin: 0 0 18px;
+    min-width: 0;
+  }
+
+  .ask[hidden],
+  .field[hidden] {
+    display: none;
+  }
+
+  .ask > .label {
+    padding: 0;
+  }
+
   .chips {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
   }
 
-  .chip {
+  .pill {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+  }
+
+  .pill input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .pill span {
+    display: inline-flex;
+    align-items: center;
     font-family: var(--font-sans);
     font-size: 14px;
     font-weight: 700;
@@ -736,10 +688,15 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
     color: var(--stand-black);
   }
 
-  .chip[aria-pressed='true'] {
+  .pill input:checked + span {
     background: var(--stand-green);
     color: var(--stand-cream);
     box-shadow: 2px 2px 0 var(--stand-black);
+  }
+
+  .pill input:focus-visible + span {
+    outline: 3px solid var(--stand-green);
+    outline-offset: 2px;
   }
 
   .add-kid {
@@ -867,10 +824,8 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
 
   /* ── Success choreography ──────────────────────────────────────────────
      The island stamps .is-confirmed when it swaps the headline to the
-     confirmation; the headline pops in first, then the optional-questions
-     card follows half a beat later. The card animates off :not([hidden])
-     because that flip only ever happens on success; `both` keeps it
-     invisible through its delay. */
+     confirmation; the headline pops in first, then (enroll_now only) the
+     Sawyer button follows half a beat later. */
   @keyframes headline-pop {
     0% {
       opacity: 0;
@@ -890,67 +845,24 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
     animation: headline-pop 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* Three beats: headline pop (0ms) → intro line (550ms) → the form (950ms).
-     The success body line (hidden when its copy is empty) shares the intro's
-     beat. */
   #enroll-success:not([hidden]) > :global(*) {
     animation: rest-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 550ms both;
   }
 
-  #enroll-success:not([hidden]) > :global(form) {
-    animation-delay: 950ms;
-  }
-
-  #enroll-done:not([hidden]) {
-    animation: rest-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .success-body {
-    font-family: var(--font-sans);
-    font-size: 16px;
-    line-height: 1.5;
-    margin: 0 0 22px;
-  }
-
-  .details-intro {
-    font-family: var(--font-sans);
-    font-size: 16px;
-    margin: 0 0 18px;
-  }
-
-  /* Send is the same full-width sticker as the page-1 submit; Skip sits
-     centered under it as a quiet text link. */
-  .skip {
-    display: block;
-    margin: 10px auto 0;
-    font-family: var(--font-sans);
-    font-size: 16px;
-    text-decoration: underline;
-    text-decoration-thickness: 1.5px;
-    min-height: 44px;
-  }
-
-  .done-panel {
-    text-align: center;
-    padding: 24px 0;
-  }
-
-  .done {
-    font-family: var(--font-display);
-    font-size: clamp(26px, 8vw, 34px);
-    line-height: 1.1;
-    margin: 8px 0;
-  }
-
-  /* Same sticker as submit, sized to its label and centered — an <a>, so it
-     needs the flex centering buttons get for free. */
-  .home-btn {
-    display: inline-flex;
+  /* Same sticker as submit, as an <a>: it needs flex centering that buttons
+     get for free, and the [hidden] rule because this author `display` would
+     beat the UA's. Big on purpose: it is the page's one remaining action. */
+  .sawyer-btn {
+    display: flex;
     align-items: center;
     justify-content: center;
-    width: auto;
-    min-width: 220px;
-    margin-top: 20px;
+    min-height: 72px;
+    font-size: clamp(22px, 6.5vw, 28px);
+    margin-top: 8px;
+  }
+
+  .sawyer-btn[hidden] {
+    display: none;
   }
 
   /* Reserve room under the form for the site-wide cookie notice.
@@ -1004,8 +916,7 @@ import { COPY, DAYS, MAX_AGE, MIN_AGE } from '@/scripts/enroll/constants';
   @media (prefers-reduced-motion: reduce) {
     #enroll-rest.revealed > :global(*),
     .title.is-confirmed,
-    #enroll-success:not([hidden]) > :global(*),
-    #enroll-done:not([hidden]) {
+    #enroll-success:not([hidden]) > :global(*) {
       animation: none;
     }
     .submit,

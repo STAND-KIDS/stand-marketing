@@ -3,8 +3,8 @@
  *
  * This file is JY's to edit at handoff — layout, copy and question wording are
  * his. What is NOT his to change without a registry pass on the app side: the
- * API contract (field names, request/response shapes), the day values,
- * and the analytics event names. Those are a cross-repo contract; the app's
+ * API contract (field names, request/response shapes), the location /
+ * Santa Monica interest values, and the analytics event names. Those are a cross-repo contract; the app's
  * `src/lib/posthog/events.ts` and `src/lib/klaviyo/events.ts` are the authority.
  *
  * SQUARE BRACKETS mean "final wording pending". The real program name, dates
@@ -17,33 +17,8 @@ export const PROGRAM_NAME = "[Founders Program]";
 /** Where the API lives. Env so localhost and previews are testable without a code edit. */
 export const API_BASE = import.meta.env.PUBLIC_ENROLL_API_BASE || "https://app.standkids.com";
 
-/**
- * Selectable days, in render order. Values are the API contract.
- *
- * "Any day works" (`any`) was removed 8/25: too ambiguous to schedule against,
- * and this question exists to tell us which specific days to run. The server's
- * DAY_VALUES drops it in a paired pass, HELD until this page is live - a
- * tightened page against a permissive server is safe, the reverse breaks the
- * live form. Re-adding it means re-adding it in BOTH repos.
- */
-export const DAYS = [
-  { value: "mon", label: "Mon" },
-  { value: "tue", label: "Tue" },
-  { value: "wed", label: "Wed" },
-  { value: "thu", label: "Thu" },
-  { value: "fri", label: "Fri" },
-  { value: "sat", label: "Sat" },
-] as const;
-
 /** Hard ceiling per family, mirroring the server. */
 export const MAX_KIDS = 4;
-
-/**
- * Days one kid may pick, mirroring the server. The chips roll rather than
- * refuse: a third pick evicts the oldest. The server answers a third day with
- * a 400, so this is a floor on the parent's behalf, not the only gate.
- */
-export const MAX_DAYS = 2;
 
 /**
  * The hard accept band, mirroring the server's MIN/MAX_ACCEPTED_AGE. Outside
@@ -73,19 +48,14 @@ export const COPY = {
     // value would land verbatim in search results and link previews.
     title: 'Enroll — Stand | In-person program for kids in LA',
     description:
-      "Save your kid's spot in Stand's 8-week in-person program in LA. Tell us who's coming and which days work — it takes about a minute.",
+      "Sign up for STAND Santa Monica. Tell us who's coming and where you live — it takes about a minute.",
   },
 
   open: {
     eyebrow: PROGRAM_NAME,
-    /**
-     * The leading "STAND" is deliberately NOT in this string: the h1 renders
-     * the wordmark in its place (`.title-logo` in enroll.astro), and this is
-     * the rest of the sentence. It is written into #enroll-headline-text and
-     * never into the h1 itself — see setHeadlineText() in island.ts.
-     */
-    headline: "is opening in Los Angeles!",
-    lede: "Register to get updates about our LA space and program.",
+    /** Plain text, written into #enroll-headline-text by the island. */
+    headline: "Build your own thing. Sign up for STAND Santa Monica.",
+    lede: "Not in Los Angeles? New locations are coming soon. Tell us where you live and we'll let you know when STAND arrives.",
   },
 
   form: {
@@ -98,8 +68,11 @@ export const COPY = {
     kidNamePlaceholder: "Their first name",
     kidAgeLabel: "Age",
     kidAgePlaceholder: "10",
-    kidDaysLabel: "Pick up to two days that you would be interested in:",
     addKid: "+ Add another kid",
+    locationLabel: "Where do you live?",
+    cityStateLabel: "City and state",
+    cityStatePlaceholder: "e.g. Austin, TX",
+    interestLabel: "Are you interested in the Santa Monica sessions?",
     removeKid: "Remove",
     smsConsent:
       "I would like to receive promotional SMS messages. I can reply STOP to unsubscribe.",
@@ -117,13 +90,6 @@ export const COPY = {
     privacySuffix: ".",
     submit: "SUBMIT",
     submitting: "Sending...",
-    /**
-     * Suffix of the screen-reader eviction announcement — the island prefixes
-     * the kid label and the evicted day: "Kid 1: Mon removed. ...". The "two"
-     * mirrors {@link MAX_DAYS}; if that cap changes, reword this in the same
-     * edit (this repo has no test runner to trip on the mismatch).
-     */
-    dayEvicted: "removed. You can pick up to two days.",
   },
 
   errors: {
@@ -132,34 +98,43 @@ export const COPY = {
     phoneNotTextable: "That number can't receive texts - please update it or untick the box.",
     kidName: "Please be sure to include their first name.",
     kidAge: "Be sure to include their age.",
-    kidDays: "Pick at least one day.",
+    location: "Tell us where you live.",
+    cityState: "Enter your city and state.",
+    interest: "Tell us if you're interested in the Santa Monica sessions.",
     submit: "Something hiccuped on our end — your info is still here, try again.",
-    details: "That didn't save - please try again.",
   },
 
   /** Shown, never blocking, when an age falls outside the program band. */
   ageNotice: `Our first cohort is built for ages ${PROGRAM_MIN_AGE}-${PROGRAM_MAX_AGE}. If your kid is close, we'll do our best to make it work!`,
 
   /**
-   * On success the page's persistent headline (#enroll-headline) becomes the
-   * confirmation — there is no separate success-title element on the screen.
+   * The location and interest answers. `value` is the API contract (see the
+   * payload comment in island.ts); `label` is what the parent reads.
    */
-  success: {
-    /** Empty body = the island hides the line; the headline says it all. */
-    open: {
-      headline: "You're on the list!",
-      body: "",
-    },
-  },
+  locations: [
+    { value: "la_county", label: "Los Angeles County" },
+    { value: "elsewhere", label: "Somewhere else" },
+  ],
+  interests: [
+    { value: "not_yet", label: "Not yet, keep me posted." },
+    { value: "enroll_now", label: "Yes, I want to enroll now." },
+  ],
 
-  details: {
-    intro: "Few more quick questions for you!",
-    locationLabel: "Where in LA works best for you?",
-    locationPlaceholder: "Neighborhood or area",
-    otherCityLabel: "Not in LA? Tell us where you'd want STAND to open.",
-    otherCityPlaceholder: "City",
-    submit: "Send",
-    skip: "Skip",
-    done: "Thanks! We'll be in touch soon.",
+  /**
+   * On success the page's persistent headline (#enroll-headline) becomes the
+   * confirmation — chosen by the answers, see Ending in island.ts. Only
+   * `la_enroll_now` carries a button.
+   */
+  endings: {
+    elsewhere: {
+      headline: "Thanks! We're not in your area yet but we'll email you when STAND comes to town.",
+    },
+    la_not_yet: {
+      headline: "Thanks! We'll keep you posted on STAND.",
+    },
+    la_enroll_now: {
+      headline: "Thanks! We're excited to see you at STAND.",
+      button: "Enroll on Sawyer",
+    },
   },
 } as const;

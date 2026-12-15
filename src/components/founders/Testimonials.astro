@@ -2,13 +2,16 @@
 // Testimonials — the "mustard stage": a full-bleed mustard band between cream
 // Location and the green kid collage — a new color beat for the page. One
 // giant Editorial New quote holds the stage at a time; the long ExtraBio
-// arrows walk between them. No headline — the quote announces itself.
-// Promoted from proto C (Sep 3 review winner).
+// arrows walk between them. Promoted from proto C (Sep 3 review winner).
+//
+// Dec 2026: the "What families are saying" heading is visible (it's in the
+// approved copy), and the quotes also move with the keyboard's left/right
+// keys and a swipe on phones. JY kept one-at-a-time over showing all three.
 import { QUOTES } from './testimonial-quotes';
 ---
 
 <section class="fc-testimonials" id="testimonials" aria-labelledby="testimonials-title">
-  <h2 id="testimonials-title" class="visually-hidden">What families are saying</h2>
+  <h2 id="testimonials-title" class="title" data-rv style="--rvi: 0">What families are saying</h2>
 
   <div class="stage" data-rv style="--rvi: 0">
     <button class="nav prev" aria-label="Previous quote">
@@ -71,6 +74,30 @@ import { QUOTES } from './testimonial-quotes';
 
     sec.querySelector('.prev')?.addEventListener('click', () => show(cur - 1));
     sec.querySelector('.next')?.addEventListener('click', () => show(cur + 1));
+
+    // Left/right keys while focus is inside the band.
+    sec.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(cur - 1);
+      if (e.key === 'ArrowRight') show(cur + 1);
+    });
+
+    // Swipe on touch screens: a mostly-horizontal drag of 40px or more.
+    const slidesEl = sec.querySelector<HTMLElement>('.slides');
+    let startX = 0;
+    let startY = 0;
+    slidesEl?.addEventListener(
+      'touchstart',
+      (e) => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      },
+      { passive: true },
+    );
+    slidesEl?.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(cur + (dx < 0 ? 1 : -1));
+    });
   });
 </script>
 
@@ -81,12 +108,29 @@ import { QUOTES } from './testimonial-quotes';
     padding: clamp(88px, 10vw, 148px) 48px;
   }
 
+  /* Same Pie Pie headline as the FAQ and Why STAND. */
+  .title {
+    max-width: 1132px;
+    margin: 0 auto clamp(40px, 5vw, 72px);
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(30px, 3.6vw, 52px);
+    line-height: 1.04;
+    letter-spacing: 0.02em;
+    text-align: center;
+    text-wrap: balance;
+  }
+
   .stage {
     max-width: 1132px;
     margin: 0 auto;
     display: grid;
     grid-template-areas: 'prev slides next';
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    /* The quote column is at most 600px and the row is centered, so the
+       arrows sit right beside the text instead of at the band's edges
+       (JY, Dec 15). On narrow screens the column shrinks to fit. */
+    grid-template-columns: auto minmax(0, 600px) auto;
+    justify-content: center;
     align-items: center;
     gap: clamp(24px, 3.5vw, 64px);
   }
@@ -124,7 +168,6 @@ import { QUOTES } from './testimonial-quotes';
 
   .quote {
     margin: 0 auto;
-    max-width: 26ch;
     font-family: var(--font-serif);
     font-weight: 300;
     font-size: clamp(26px, 3.2vw, 48px);
@@ -177,8 +220,9 @@ import { QUOTES } from './testimonial-quotes';
     }
   }
 
-  /* Mobile: the quote takes the full band width; the arrows drop below it
-     as a centered pair. */
+  /* Phones and tablets: the arrows stay beside the quote (JY, Dec 15),
+     just smaller, with tighter gaps and a smaller quote so the middle
+     column stays readable. */
   @media (max-width: 768px) {
     .fc-testimonials {
       padding-left: 20px;
@@ -186,21 +230,17 @@ import { QUOTES } from './testimonial-quotes';
     }
 
     .stage {
-      grid-template-areas:
-        'slides slides'
-        'prev next';
-      grid-template-columns: auto auto;
-      justify-content: center;
-      row-gap: 32px;
-      column-gap: 48px;
+      gap: 12px;
     }
 
-    .nav.prev {
-      justify-self: end;
+    .nav {
+      width: 36px;
+      /* Keep a 44px tap target even though the arrow is drawn smaller. */
+      min-height: 44px;
     }
 
-    .nav.next {
-      justify-self: start;
+    .quote {
+      font-size: 22px;
     }
   }
 </style>

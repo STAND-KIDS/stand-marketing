@@ -5,9 +5,9 @@
 //
 // Nov 2026 (January launch copy): Santa Monica, opening in January. The
 // week-by-week table is gone — the new copy tells the eight weeks as one
-// paragraph. Both CTAs are "Enroll now" to Sawyer (ENROLL_HREF); the second
-// sits at the end of the story so a reader who just finished it doesn't have
-// to scroll back up to the rail.
+// paragraph. One "Enroll now" to Sawyer (ENROLL_HREF), in the left rail;
+// the second button at the end of the story came off (STAND, Dec 16: not two
+// on the same screen).
 import SignupButton from './SignupButton.astro';
 import { ENROLL_HREF } from '@/data/enroll';
 ---
@@ -46,10 +46,6 @@ import { ENROLL_HREF } from '@/data/enroll';
       <p class="para" data-rv style="--rvi: 6">
         Because some things you only learn by doing.
       </p>
-
-      <div class="cta cta-end" data-rv style="--rvi: 7">
-        <SignupButton label="Enroll now" href={ENROLL_HREF} />
-      </div>
     </div>
   </div>
 </section>
@@ -103,10 +99,6 @@ import { ENROLL_HREF } from '@/data/enroll';
   .cta :global(.signup) {
     min-width: 0;
     align-self: flex-start;
-  }
-
-  .cta-end {
-    margin-top: clamp(28px, 3vw, 44px);
   }
 
   .detail {

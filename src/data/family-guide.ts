@@ -59,7 +59,7 @@ export const GUIDE: GuideSection[] = [
       },
       {
         kind: 'p',
-        html: 'We wrap up with Pitch Night, where every kid gets to share what they’ve built with family, friends, and guests.',
+        html: 'We wrap up with the Founders Showcase, where every kid gets to share what they’ve built with family, friends, and guests.',
       },
     ],
   },
@@ -145,7 +145,7 @@ export const GUIDE: GuideSection[] = [
       },
       {
         kind: 'p',
-        lead: 'Join us for Pitch Night.',
+        lead: 'Join us for the Founders Showcase.',
         html: 'It’s a chance to celebrate what the kids have created and everything they’ve learned along the way.',
       },
       {

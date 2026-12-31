@@ -230,7 +230,7 @@ function syncLocationQuestions(): void {
 /** Collects and validates the form. Returns null and paints errors on failure. */
 function collectPayload(): {
   email: string;
-  phone: string;
+  phone?: string;
   kids: KidPayload[];
   smsOptIn: boolean;
   location: Location;
@@ -256,9 +256,13 @@ function collectPayload(): {
   const phoneInput = $<HTMLInputElement>("enroll-phone");
   const phone = normalizePhone(phoneInput?.value ?? "");
   const smsOptIn = $<HTMLInputElement>("enroll-sms")?.checked === true;
-  if (phone === null) {
+  // Phone is optional. It is only checked when the text box is ticked; without
+  // the tick, a number that doesn't parse is left out rather than blocking.
+  if (smsOptIn && !(phoneInput?.value ?? "").trim()) {
+    fail($<HTMLElement>("enroll-phone-error"), phoneInput, COPY.errors.phoneMissingForSms);
+  } else if (smsOptIn && phone === null) {
     fail($<HTMLElement>("enroll-phone-error"), phoneInput, COPY.errors.phone);
-  } else if (smsOptIn && !isTextable(phone)) {
+  } else if (smsOptIn && phone !== null && !isTextable(phone)) {
     // Refuse BEFORE submitting rather than storing consent for a number the SMS
     // provider would silently refuse to text.
     fail($<HTMLElement>("enroll-phone-error"), phoneInput, COPY.errors.phoneNotTextable);
@@ -316,7 +320,7 @@ function collectPayload(): {
 
   return {
     email,
-    phone: phone as string,
+    phone: phone ?? undefined,
     kids,
     smsOptIn,
     location: location as Location,
@@ -454,7 +458,8 @@ async function submitPage1(): Promise<void> {
       //   cityState:           string                  (only when elsewhere)
       //   santaMonicaInterest: "not_yet" | "enroll_now" (only when la_county)
       // THE SERVER (app.standkids.com, not in this repo) MUST accept these and
-      // MUST stop requiring `days`, or every submit 400s. The follow-up email
+      // MUST stop requiring `days`, or every submit 400s. `phone` is optional and
+      // omitted when blank, so the server must accept a sign-up without it. The follow-up email
       // (Sawyer link for enroll_now) and the future-locations list (elsewhere)
       // are server / Klaviyo work; this page only sends the answers.
       // `undefined` keys vanish in JSON.stringify, which is what omits them.

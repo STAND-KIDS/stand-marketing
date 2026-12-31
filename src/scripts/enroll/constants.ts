@@ -61,7 +61,7 @@ export const COPY = {
   form: {
     emailLabel: "Your email",
     emailPlaceholder: "you@example.com",
-    phoneLabel: "Your phone number",
+    phoneLabel: "Your phone number (optional)",
     phonePlaceholder: "(310) 555-1234",
     kidLegend: "Kid",
     kidNameLabel: "Kid's name",
@@ -75,7 +75,9 @@ export const COPY = {
     interestLabel: "Are you interested in the Santa Monica sessions?",
     removeKid: "Remove",
     smsConsent:
-      "I would like to receive promotional SMS messages. I can reply STOP to unsubscribe.",
+      "Text me STAND updates and offers. Automated marketing texts, frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent isn't a condition of purchase.",
+    termsLinkText: "Terms",
+    termsHref: "https://www.standkids.com/terms",
     privacyPrefix: "By submitting this form, you agree to our ",
     privacyLinkText: "Privacy Policy",
     /**
@@ -96,6 +98,7 @@ export const COPY = {
     email: "Enter a valid email address.",
     phone: "That number doesn't look right — 10 digits, or start with + for non-US.",
     phoneNotTextable: "That number can't receive texts - please update it or untick the box.",
+    phoneMissingForSms: "Add your phone number, or untick the text box.",
     kidName: "Please be sure to include their first name.",
     kidAge: "Be sure to include their age.",
     location: "Tell us where you live.",

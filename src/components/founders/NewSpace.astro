@@ -3,12 +3,10 @@
 // "THE SECRET FORMULA?" section). Giant stacked centered headline, then
 // centered body paragraphs, then the updates CTA. Copy per JY, Aug 27:
 // the headline is the "A Modern Day Lemonade Stand" tagline.
-// Nov 2026 (January launch copy): body rewritten; the "Sign up for updates"
-// CTA is gone — it led to the retired /enroll flow, and enrolling now lives
-// in the launch section right below. Email updates stay in the footer.
-// Dec 2026: the email box is back under the body copy (it also stays in the
-// footer). Same list and save path as the footer one.
-import SubscribeBar from './SubscribeBar.astro';
+// Nov 2026 (January launch copy): body rewritten.
+// Dec 2026: the "Sign up for updates" button is back under the body copy. It
+// opens the /enroll sign-up form. Email updates also stay in the footer.
+import SignupButton from './SignupButton.astro';
 ---
 
 <section class="fc-newspace" id="about" aria-labelledby="newspace-title">
@@ -34,8 +32,7 @@ import SubscribeBar from './SubscribeBar.astro';
   </div>
 
   <div class="updates chunk" style="--i: 4">
-    <p>Sign up for updates</p>
-    <SubscribeBar id="about-updates-email" />
+    <SignupButton label="Sign up for updates" />
   </div>
 </section>
 
@@ -96,19 +93,9 @@ import SubscribeBar from './SubscribeBar.astro';
   }
 
   .updates {
+    display: flex;
+    justify-content: center;
     width: min(62ch, 100%);
-    font-family: var(--font-sans);
-  }
-
-  .updates > p {
-    margin: 0 0 var(--space-2);
-    font-weight: 700;
-    font-size: clamp(17px, 1.6vw, 23px);
-  }
-
-  /* The bar's error text is yellow for the red footer; unreadable on cream. */
-  .updates :global(.note) {
-    color: var(--stand-red);
   }
 
   .body strong {

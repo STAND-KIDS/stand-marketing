@@ -55,7 +55,7 @@ export const COPY = {
     eyebrow: PROGRAM_NAME,
     /** Plain text, written into #enroll-headline-text by the island. */
     headline: "Build your own thing. Sign up for STAND Santa Monica.",
-    lede: "Not in Los Angeles? New locations are coming soon. Tell us where you live and we'll let you know when STAND arrives.",
+    lede: "Not in Los Angeles? Tell us where you live and we'll let you know when STAND arrives.",
   },
 
   form: {

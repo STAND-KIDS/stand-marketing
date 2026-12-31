@@ -19,17 +19,26 @@
  * server takes every valid signup.
  */
 
-import { track, identifyFamily, currentDistinctId } from "./analytics";
+import { track } from "./analytics";
 import {
-  API_BASE,
   COPY,
   MAX_AGE,
   MAX_KIDS,
   MIN_AGE,
   PROGRAM_MAX_AGE,
   PROGRAM_MIN_AGE,
-  UTM_KEYS,
 } from "./constants";
+import {
+  MAILCHIMP_FAILED,
+  MAILCHIMP_TAGS,
+  mailchimpPhone,
+  mailchimpSubscribe,
+} from "./mailchimp";
+
+/** Shown when the email was already on the list: Mailchimp keeps the old record. */
+const ALREADY_LISTED =
+  "This email is already on our list. To update your details, email hello@standkids.com.";
+let alreadyListed = false;
 
 /** One validated kid, in the exact shape the API expects. */
 interface KidPayload {
@@ -191,17 +200,6 @@ function markStarted(): void {
 }
 
 /* ── attribution ─────────────────────────────────────────────────────────── */
-
-/** The five standard UTM keys off the current URL, or null when there are none. */
-function readUtm(): Record<string, string> | null {
-  const params = new URLSearchParams(window.location.search);
-  const utm: Record<string, string> = {};
-  for (const key of UTM_KEYS) {
-    const value = params.get(key)?.trim();
-    if (value) utm[key] = value.slice(0, 200);
-  }
-  return Object.keys(utm).length > 0 ? utm : null;
-}
 
 /* ── location + Santa Monica questions ───────────────────────────────────────
    Two single-select pill groups built on real radios. The answers gate each
@@ -380,7 +378,10 @@ function showPage1(): void {
   setHeadlineText(COPY.open.headline);
   if (headline) headline.classList.remove("is-confirmed");
   const lede = $<HTMLElement>("enroll-lede");
-  if (lede) lede.hidden = false;
+  if (lede) {
+    lede.textContent = COPY.open.lede;
+    lede.hidden = false;
+  }
 
   const page1 = $<HTMLElement>("enroll-page1");
   const success = $<HTMLElement>("enroll-success");
@@ -422,7 +423,10 @@ function showEnding(ending: Ending): void {
     headline.classList.add("is-confirmed");
   }
   const lede = $<HTMLElement>("enroll-lede");
-  if (lede) lede.hidden = true;
+  if (lede) {
+    lede.textContent = alreadyListed ? ALREADY_LISTED : COPY.open.lede;
+    lede.hidden = !alreadyListed;
+  }
   const sawyer = $<HTMLElement>("enroll-sawyer");
   if (sawyer) sawyer.hidden = ending !== "la_enroll_now";
 
@@ -449,44 +453,38 @@ async function submitPage1(): Promise<void> {
   track("enroll_cta_clicked", { cta_location: "page1_submit" });
 
   try {
-    const res = await fetch(`${API_BASE}/api/enroll/start`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      // PAYLOAD CONTRACT, CHANGED for Santa Monica. Compared with the old
-      // shape: each kid is { name, age } (no `days`), and three fields are new:
-      //   location:            "la_county" | "elsewhere"           (always)
-      //   cityState:           string                  (only when elsewhere)
-      //   santaMonicaInterest: "not_yet" | "enroll_now" (only when la_county)
-      // THE SERVER (app.standkids.com, not in this repo) MUST accept these and
-      // MUST stop requiring `days`, or every submit 400s. `phone` is optional and
-      // omitted when blank, so the server must accept a sign-up without it. The follow-up email
-      // (Sawyer link for enroll_now) and the future-locations list (elsewhere)
-      // are server / Klaviyo work; this page only sends the answers.
-      // `undefined` keys vanish in JSON.stringify, which is what omits them.
-      body: JSON.stringify({
-        ...payload,
-        utm: readUtm(),
-        posthogDistinctId: currentDistinctId(),
-      }),
-    });
-    // The API still sends a `waitlisted` key, pinned false since the waitlist
-    // retired (8/21); it is deliberately ignored here.
-    const data = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      id?: string;
-      error?: string;
-    };
+    // Straight to Mailchimp. Field names are the audience's merge tags.
+    const phone = mailchimpPhone(payload.phone);
+    const tags: string[] = [MAILCHIMP_TAGS.signup];
+    if (payload.santaMonicaInterest === "enroll_now") tags.push(MAILCHIMP_TAGS.readyToEnroll);
 
-    if (!res.ok || !data.ok || !data.id) {
-      // A 400 carries copy written for the parent; anything else gets the
-      // generic retry line. Every field they typed is still on screen.
-      setError(formError, res.status === 400 && data.error ? data.error : COPY.errors.submit);
+    const result = await mailchimpSubscribe(
+      {
+        EMAIL: payload.email,
+        PHONE: phone,
+        MMERGE5: payload.kids.map((k) => k.name).join(", "), // Kid Names
+        KIDAGES: payload.kids.map((k) => k.age).join(", "),
+        MMERGE6: payload.location === "la_county" ? "Los Angeles County" : "Somewhere else", // Region
+        MMERGE8: payload.cityState ?? "", // Other City
+        ENROLL:
+          payload.santaMonicaInterest === "enroll_now"
+            ? "Yes"
+            : payload.santaMonicaInterest === "not_yet"
+              ? "Not yet"
+              : "",
+        OKTEXT: payload.smsOptIn && phone ? "Yes" : "No",
+      },
+      tags,
+    );
+
+    if (result === "failed") {
+      setError(formError, MAILCHIMP_FAILED);
       return;
     }
 
     const ending = endingFor(payload.location, payload.santaMonicaInterest);
     currentEnding = ending;
-    identifyFamily(data.id, payload.email);
+    alreadyListed = result === "already";
     track("enroll_step_completed", { step: 1 });
     track("enroll_ending_shown", { ending });
     showEnding(ending);

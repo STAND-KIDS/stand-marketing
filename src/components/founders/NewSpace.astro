@@ -6,6 +6,9 @@
 // Nov 2026 (January launch copy): body rewritten; the "Sign up for updates"
 // CTA is gone — it led to the retired /enroll flow, and enrolling now lives
 // in the launch section right below. Email updates stay in the footer.
+// Dec 2026: the email box is back under the body copy (it also stays in the
+// footer). Same list and save path as the footer one.
+import SubscribeBar from './SubscribeBar.astro';
 ---
 
 <section class="fc-newspace" id="about" aria-labelledby="newspace-title">
@@ -28,6 +31,11 @@
       Entrepreneurship is the vehicle. Everything they learn along the way is
       the point.
     </p>
+  </div>
+
+  <div class="updates chunk" style="--i: 4">
+    <p>Sign up for updates</p>
+    <SubscribeBar id="about-updates-email" />
   </div>
 </section>
 
@@ -85,6 +93,22 @@
     line-height: 1.5;
     letter-spacing: -0.01em;
     text-wrap: pretty;
+  }
+
+  .updates {
+    width: min(62ch, 100%);
+    font-family: var(--font-sans);
+  }
+
+  .updates > p {
+    margin: 0 0 var(--space-2);
+    font-weight: 700;
+    font-size: clamp(17px, 1.6vw, 23px);
+  }
+
+  /* The bar's error text is yellow for the red footer; unreadable on cream. */
+  .updates :global(.note) {
+    color: var(--stand-red);
   }
 
   .body strong {

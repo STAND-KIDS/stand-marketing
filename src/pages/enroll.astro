@@ -12,8 +12,7 @@
  * Pie Pie field labels and CTA label,
  * and the skewed white sticker CTA with the hard black shadow. No rounded
  * corners anywhere except the answer pills. Eyebrow + lede + fact rows cut per JY.
- * The kid section is staged: hidden until email + phone look filled (see the
- * inline script), server-rendered visible so no-JS still gets the full form.
+ * The whole form shows on load (Dec 31: matches the approved preview PDF).
  *
  * The island contract is untouched: every id, data-* attribute and both
  * script blocks are exactly as before — this is a reskin, not a rewire.
@@ -90,10 +89,6 @@ import { SAWYER_ENROLL_URL } from '@/data/enroll';
               </div>
               </div>
 
-              <!-- Everything below the contact fields is staged: the inline
-                   script at the bottom hides this wrapper until the email
-                   looks filled, then reveals it once, permanently. Server-
-                   rendered VISIBLE so the form still works without JS. -->
               <div id="enroll-rest">
               <div id="enroll-kids">
                 <!-- The first kid block is server-rendered so the form works before
@@ -300,39 +295,6 @@ import { SAWYER_ENROLL_URL } from '@/data/enroll';
     },
     true
   );
-
-  // Staged disclosure: the kid section (and everything after it) stays hidden
-  // until the email looks plausibly filled. Lives in the same inline
-  // script so the hide happens before first paint — and never runs at all
-  // without JS, so the no-JS form remains complete. The reveal is a ONE-WAY
-  // latch: editing the email afterwards must never hide a half-filled kid
-  // block. The plausibility checks are deliberately looser than the island's
-  // real validation — this gates pacing, not correctness; submit still owns
-  // the hard errors.
-  (function () {
-    var rest = document.getElementById('enroll-rest');
-    var email = document.getElementById('enroll-email');
-    if (!rest || !email) return;
-
-    var ready = function () {
-      return /\S+@\S+\.\S+/.test(email.value);
-    };
-
-    // Autofill or bfcache restore may land with the email already set —
-    // never hide a form that is already past the gate.
-    if (ready()) return;
-
-    rest.hidden = true;
-    var reveal = function () {
-      if (!ready()) return;
-      rest.hidden = false;
-      // The entrance animation keys off this class, NOT :not([hidden]), so the
-      // no-JS page (where the section was never hidden) never plays it on load.
-      rest.classList.add('revealed');
-      email.removeEventListener('input', reveal);
-    };
-    email.addEventListener('input', reveal);
-  })();
 </script>
 
 <script>

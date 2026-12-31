@@ -85,15 +85,14 @@ import { SAWYER_ENROLL_URL } from '@/data/enroll';
                   autocomplete="tel"
                   inputmode="tel"
                   placeholder={COPY.form.phonePlaceholder}
-                  required
                 />
                 <p class="error" id="enroll-phone-error" data-error="phone" role="alert" hidden></p>
               </div>
               </div>
 
               <!-- Everything below the contact fields is staged: the inline
-                   script at the bottom hides this wrapper until email + phone
-                   look filled, then reveals it once, permanently. Server-
+                   script at the bottom hides this wrapper until the email
+                   looks filled, then reveals it once, permanently. Server-
                    rendered VISIBLE so the form still works without JS. -->
               <div id="enroll-rest">
               <div id="enroll-kids">
@@ -207,7 +206,11 @@ import { SAWYER_ENROLL_URL } from '@/data/enroll';
               <div class="consent">
                 <label class="check">
                   <input type="checkbox" id="enroll-sms" />
-                  <span>{COPY.form.smsConsent}</span>
+                  <span>
+                    {COPY.form.smsConsent}{' '}
+                    <a href={COPY.form.privacyHref}>{COPY.form.privacyLinkText}</a> |{' '}
+                    <a href={COPY.form.termsHref}>{COPY.form.termsLinkText}</a>
+                  </span>
                 </label>
                 <p class="privacy">
                   {COPY.form.privacyPrefix}<a href={COPY.form.privacyHref}
@@ -299,7 +302,7 @@ import { SAWYER_ENROLL_URL } from '@/data/enroll';
   );
 
   // Staged disclosure: the kid section (and everything after it) stays hidden
-  // until email + phone both look plausibly filled. Lives in the same inline
+  // until the email looks plausibly filled. Lives in the same inline
   // script so the hide happens before first paint — and never runs at all
   // without JS, so the no-JS form remains complete. The reveal is a ONE-WAY
   // latch: editing the email afterwards must never hide a half-filled kid
@@ -309,18 +312,13 @@ import { SAWYER_ENROLL_URL } from '@/data/enroll';
   (function () {
     var rest = document.getElementById('enroll-rest');
     var email = document.getElementById('enroll-email');
-    var phone = document.getElementById('enroll-phone');
-    if (!rest || !email || !phone) return;
+    if (!rest || !email) return;
 
     var ready = function () {
-      var emailOk = /\S+@\S+\.\S+/.test(email.value);
-      var digits = phone.value.replace(/\D/g, '');
-      var phoneOk =
-        digits.length >= 10 || (phone.value.trim().charAt(0) === '+' && digits.length >= 8);
-      return emailOk && phoneOk;
+      return /\S+@\S+\.\S+/.test(email.value);
     };
 
-    // Autofill or bfcache restore may land with both fields already set —
+    // Autofill or bfcache restore may land with the email already set —
     // never hide a form that is already past the gate.
     if (ready()) return;
 
@@ -332,10 +330,8 @@ import { SAWYER_ENROLL_URL } from '@/data/enroll';
       // no-JS page (where the section was never hidden) never plays it on load.
       rest.classList.add('revealed');
       email.removeEventListener('input', reveal);
-      phone.removeEventListener('input', reveal);
     };
     email.addEventListener('input', reveal);
-    phone.addEventListener('input', reveal);
   })();
 </script>
 
@@ -745,6 +741,10 @@ import { SAWYER_ENROLL_URL } from '@/data/enroll';
     font-size: 11px;
     line-height: 1.45;
     margin: 6px 0 0;
+  }
+
+  .check a {
+    text-decoration: underline;
   }
 
   .privacy a {

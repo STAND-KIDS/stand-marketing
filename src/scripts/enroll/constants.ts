@@ -63,12 +63,12 @@ export const COPY = {
     emailPlaceholder: "you@example.com",
     phoneLabel: "Your phone number (optional)",
     phonePlaceholder: "(310) 555-1234",
-    kidLegend: "Kid",
-    kidNameLabel: "Kid's name",
+    kidLegend: "Child",
+    kidNameLabel: "Child's name",
     kidNamePlaceholder: "Their first name",
     kidAgeLabel: "Age",
     kidAgePlaceholder: "10",
-    addKid: "+ Add another kid",
+    addKid: "+ Add another child",
     locationLabel: "Where do you live?",
     cityStateLabel: "City and state",
     cityStatePlaceholder: "e.g. Austin, TX",
@@ -108,7 +108,7 @@ export const COPY = {
   },
 
   /** Shown, never blocking, when an age falls outside the program band. */
-  ageNotice: `Our first cohort is built for ages ${PROGRAM_MIN_AGE}-${PROGRAM_MAX_AGE}. If your kid is close, we'll do our best to make it work!`,
+  ageNotice: `Our first cohort is built for ages ${PROGRAM_MIN_AGE}-${PROGRAM_MAX_AGE}. If your child is close, we'll do our best to make it work!`,
 
   /**
    * The location and interest answers. `value` is the API contract (see the
@@ -119,8 +119,8 @@ export const COPY = {
     { value: "elsewhere", label: "Somewhere else" },
   ],
   interests: [
-    { value: "not_yet", label: "Not yet, keep me posted." },
     { value: "enroll_now", label: "Yes, I want to enroll now." },
+    { value: "not_yet", label: "Not yet, keep me posted." },
   ],
 
   /**

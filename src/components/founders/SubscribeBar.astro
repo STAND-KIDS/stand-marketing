@@ -5,19 +5,7 @@
 // funnel (/enroll keeps its own sticker CTAs). Colors ride on currentColor
 // so the bar inherits the closing band's cream-on-red.
 //
-// SAVE PATH (Aug 25): POST `${API_BASE}/api/waitlist` with
-// { email, source, marketingOptIn: true } — the app's EXISTING endpoint
-// (verified live 8/25, {ok:true}): writes the Supabase waitlist table
-// (unique-email dedupe, idempotent) and, because marketingOptIn is true,
-// subscribes the address to the Klaviyo list server-side — real consent
-// status included. `source: 'landing_updates'` separates this cohort from
-// the old platform-waitlist rows in the same table.
-// NOTE FOR ANDY: the marketing footer depends on this route staying up —
-// if the retired waitlist ever gets cleaned up server-side, keep (or
-// rename+redirect) this endpoint.
-// Fallback if the app is unreachable: Klaviyo's public client-events API
-// (plain fetch — deliberately NOT klaviyo.js, which main removed in #48
-// over the full-screen popup; a raw fetch has no popup surface).
+// SAVE PATH (Dec 31): straight to Mailchimp, see scripts/enroll/mailchimp.ts.
 ---
 
 <div class="subwrap">
@@ -164,7 +152,7 @@
 </style>
 
 <script>
-  import { API_BASE, UTM_KEYS } from '@/scripts/enroll/constants';
+  import { MAILCHIMP_FAILED, MAILCHIMP_TAGS, mailchimpSubscribe } from '@/scripts/enroll/mailchimp';
   import posthog from 'posthog-js';
 
   const form = document.getElementById('updates-form') as HTMLFormElement | null;
@@ -196,13 +184,6 @@
       return;
     }
 
-    const utm: Record<string, string> = {};
-    const qs = new URLSearchParams(location.search);
-    for (const key of UTM_KEYS) {
-      const v = qs.get(key);
-      if (v) utm[key] = v;
-    }
-
     submitting = true;
     if (go) {
       go.disabled = true;
@@ -210,54 +191,10 @@
     }
 
     try {
-      // Path 1: the app's waitlist endpoint — Supabase row + Klaviyo list
-      // subscribe, both server-side (see header). Payload is the exact
-      // historical contract; no extra fields.
-      let saved = false;
-      try {
-        const res = await fetch(`${API_BASE}/api/waitlist`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, source: 'landing_updates', marketingOptIn: true }),
-        });
-        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-        if (res.status === 400 && data.error) {
-          // The server rejected the email itself — surface it, don't fall back.
-          showError(data.error);
-          return;
-        }
-        saved = res.ok && data.ok === true;
-      } catch {
-        /* app unreachable — fall through to Klaviyo */
-      }
-
-      // Path 2: Klaviyo's public client-events API (the subscriber DB the
-      // email flows already run on). Creates/updates the profile by email
-      // and stamps the event in one call; 202 = accepted.
-      if (!saved) {
-        try {
-          const kres = await fetch('https://a.klaviyo.com/client/events/?company_id=RqafrJ', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', revision: '2024-10-15' },
-            body: JSON.stringify({
-              data: {
-                type: 'event',
-                attributes: {
-                  properties: { source: 'landing_updates', ...utm },
-                  metric: { data: { type: 'metric', attributes: { name: 'General Interest Signup' } } },
-                  profile: { data: { type: 'profile', attributes: { email } } },
-                },
-              },
-            }),
-          });
-          saved = kres.ok;
-        } catch {
-          /* blocked or offline */
-        }
-      }
-
-      if (!saved) {
-        showError('Something hiccuped on our end — your email is still here, try again.');
+      // Straight to Mailchimp. An address already on the list counts as done.
+      const result = await mailchimpSubscribe({ EMAIL: email }, [MAILCHIMP_TAGS.emailBox]);
+      if (result === 'failed') {
+        showError(MAILCHIMP_FAILED);
         return;
       }
 

@@ -55,27 +55,29 @@ export const COPY = {
     eyebrow: PROGRAM_NAME,
     /** Plain text, written into #enroll-headline-text by the island. */
     headline: "Build your own thing. Sign up for STAND Santa Monica.",
-    lede: "Not in Los Angeles? New locations are coming soon. Tell us where you live and we'll let you know when STAND arrives.",
+    lede: "Not in Los Angeles? Tell us where you live and we'll let you know when STAND arrives.",
   },
 
   form: {
     emailLabel: "Your email",
     emailPlaceholder: "you@example.com",
-    phoneLabel: "Your phone number",
+    phoneLabel: "Your phone number (optional)",
     phonePlaceholder: "(310) 555-1234",
-    kidLegend: "Kid",
-    kidNameLabel: "Kid's name",
+    kidLegend: "Child",
+    kidNameLabel: "Child's name",
     kidNamePlaceholder: "Their first name",
     kidAgeLabel: "Age",
     kidAgePlaceholder: "10",
-    addKid: "+ Add another kid",
+    addKid: "+ Add another child",
     locationLabel: "Where do you live?",
     cityStateLabel: "City and state",
     cityStatePlaceholder: "e.g. Austin, TX",
     interestLabel: "Are you interested in the Santa Monica sessions?",
     removeKid: "Remove",
     smsConsent:
-      "I would like to receive promotional SMS messages. I can reply STOP to unsubscribe.",
+      "Text me STAND updates and offers. Automated marketing texts, frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help. Consent isn't a condition of purchase.",
+    termsLinkText: "Terms",
+    termsHref: "https://www.standkids.com/terms",
     privacyPrefix: "By submitting this form, you agree to our ",
     privacyLinkText: "Privacy Policy",
     /**
@@ -96,6 +98,7 @@ export const COPY = {
     email: "Enter a valid email address.",
     phone: "That number doesn't look right — 10 digits, or start with + for non-US.",
     phoneNotTextable: "That number can't receive texts - please update it or untick the box.",
+    phoneMissingForSms: "Add your phone number, or untick the text box.",
     kidName: "Please be sure to include their first name.",
     kidAge: "Be sure to include their age.",
     location: "Tell us where you live.",
@@ -105,7 +108,7 @@ export const COPY = {
   },
 
   /** Shown, never blocking, when an age falls outside the program band. */
-  ageNotice: `Our first cohort is built for ages ${PROGRAM_MIN_AGE}-${PROGRAM_MAX_AGE}. If your kid is close, we'll do our best to make it work!`,
+  ageNotice: `Our first cohort is built for ages ${PROGRAM_MIN_AGE}-${PROGRAM_MAX_AGE}. If your child is close, we'll do our best to make it work!`,
 
   /**
    * The location and interest answers. `value` is the API contract (see the
@@ -116,8 +119,8 @@ export const COPY = {
     { value: "elsewhere", label: "Somewhere else" },
   ],
   interests: [
-    { value: "not_yet", label: "Not yet, keep me posted." },
     { value: "enroll_now", label: "Yes, I want to enroll now." },
+    { value: "not_yet", label: "Not yet, keep me posted." },
   ],
 
   /**

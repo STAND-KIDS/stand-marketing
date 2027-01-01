@@ -186,7 +186,7 @@ export const GUIDE: GuideSection[] = [
     blocks: [
       {
         kind: 'p',
-        html: 'Every session has two adults: a lead instructor running the room and a team member supporting check-in, pickup, and anything the kids need. Everyone who works with our kids must pass a fingerprint background check.',
+        html: 'Every session has two adults: a lead instructor running the room and a team member supporting check-in, pickup, and anything the kids need. Everyone who works with our kids must pass a background check.',
       },
       {
         kind: 'p',
